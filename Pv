@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Invito di Matrimonio - P &amp; V</title>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    :root {
+      --ivory: #f7f3eb;
+      --ivory-card: #fffdf9;
+      --gold: #c5a059;
+      --gold-light: #e2c88b;
+      --gold-dark: #9a7732;
+      --text-main: #3e362e;
+      --text-muted: #786d60;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: #e6dfd3;
+      font-family: 'Montserrat', sans-serif;
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* SCHERMATA INIZIALE CON BUSTA */
+    #envelope-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: radial-gradient(circle at center, #fbf8f1 0%, #dcd2c0 100%);
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      transition: opacity 1.1s ease, visibility 1.1s ease;
+    }
+
+    #envelope-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .envelope-wrapper {
+      position: relative;
+      width: 310px;
+      height: 205px;
+      cursor: pointer;
+      perspective: 1000px;
+      filter: drop-shadow(0 18px 28px rgba(62, 54, 46, 0.25));
+    }
+
+    .envelope-back {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: #ece4d4;
+      border: 1px solid var(--gold);
+      border-radius: 4px;
+    }
+
+    /* Biglietto interno che sale */
+    .envelope-letter {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 10px;
+      height: 180px;
+      background: var(--ivory-card);
+      border: 1px solid var(--gold);
+      padding: 16px 10px;
+      text-align: center;
+      transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+
+    .envelope-wrapper.open .envelope-letter {
+      transform: translateY(-115px);
+    }
+
+    .letter-small {
+      font-size: 9px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--gold-dark);
+    }
+
+    .letter-names {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 36px;
+      font-style: italic;
+      color: var(--text-main);
+      margin: 4px 0;
+    }
+
+    .letter-date {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 16px;
+      color: var(--gold-dark);
+    }
+
+    /* Tasca frontale */
+    .envelope-front {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      z-index: 3;
+      pointer-events: none;
+      overflow: hidden;
+      border-radius: 4px;
+    }
+
+    .envelope-front::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: linear-gradient(135deg, #f6f0e4 50%, transparent 50%),
+                  linear-gradient(225deg, #f2ebdc 50%, transparent 50%);
+      border-bottom: 1px solid var(--gold);
+    }
+
+    .envelope-front::after {
+      content: "";
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 112px;
+      background: linear-gradient(to top, #ebe1cf, #f7f1e5);
+      clip-path: polygon(0 100%, 50% 15%, 100% 100%);
+    }
+
+    /* Lembo superiore che si apre */
+    .envelope-flap {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 118px;
+      background: linear-gradient(to bottom, #f5efe3, #e6dcc8);
+      clip-path: polygon(0 0, 50% 95%, 100% 0);
+      transform-origin: top;
+      transition: transform 0.9s cubic-bezier(0.4, 0, 0.2, 1), z-index 0.2s;
+      z-index: 4;
+    }
+
+    .envelope-wrapper.open .envelope-flap {
+      transform: rotateX(180deg);
+      z-index: 1;
+    }
+
+    /* Sigillo Fiore di Loto */
+    .wax-seal {
+      position: absolute;
+      top: 84px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #ebd296, #b68e43);
+      border: 1.5px solid #fff5dc;
+      box-shadow: 0 4px 12px rgba(120, 90, 30, 0.35);
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    .envelope-wrapper.open .wax-seal {
+      opacity: 0;
+      transform: translateX(-50%) scale(0.7);
+    }
+
+    .tap-hint {
+      margin-top: 32px;
+      font-size: 11px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--gold-dark);
+    }
+
+    /* PAGINA INVITO PRINCIPALE */
+    .page-container {
+      width: 100%;
+      max-width: 460px;
+      background-color: var(--ivory);
+      background-image: radial-gradient(#dcd3c3 0.65px, transparent 0.65px);
+      background-size: 20px 20px;
+      padding: 20px 16px 50px;
+      box-shadow: 0 10px 35px rgba(0, 0, 0, 0.12);
+    }
+
+    .gold-card {
+      border: 1px solid var(--gold);
+      background: rgba(255, 253, 249, 0.85);
+      padding: 34px 20px;
+      margin-bottom: 22px;
+      text-align: center;
+      position: relative;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.9s ease, transform 0.9s ease;
+    }
+
+    .gold-card.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .gold-card::after {
+      content: "";
+      position: absolute;
+      top: 5px; left: 5px; right: 5px; bottom: 5px;
+      border: 0.5px solid rgba(197, 160, 89, 0.45);
+      pointer-events: none;
+    }
+
+    .lotus-top {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 14px;
+    }
+
+    .announce-text {
+      font-size: 11px;
+      letter-spacing: 2.8px;
+      text-transform: uppercase;
+      color: var(--gold-dark);
+      line-height: 1.6;
+      margin-bottom: 10px;
+    }
+
+    .couple-initials {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 56px;
+      font-weight: 400;
+      font-style: italic;
+      color: var(--text-main);
+      letter-spacing: 5px;
+      margin-bottom: 8px;
+    }
+
+    .wedding-date {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 23px;
+      letter-spacing: 2px;
+      color: var(--gold-dark);
+      margin-bottom: 24px;
+    }
+
+    /* Countdown */
+    .countdown-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      max-width: 320px;
+      margin: 0 auto;
+    }
+
+    .cd-box {
+      border: 1px solid rgba(197, 160, 89, 0.65);
+      background: #fffdf9;
+      padding: 10px 4px;
+    }
+
+    .cd-num {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 26px;
+      font-weight: 600;
+      color: var(--gold-dark);
+    }
+
+    .cd-label {
+      font-size: 9px;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    h2 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 30px;
+      font-weight: 400;
+      font-style: italic;
+      color: var(--text-main);
+      margin-bottom: 12px;
+    }
+
+    p {
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+
+    /* Foto */
+    .photos-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .photo-frame {
+      aspect-ratio: 3 / 4;
+      border: 1px solid var(--gold);
+      padding: 4px;
+      background: #fff;
+    }
+
+    .photo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Pulsanti Oro */
+    .btn-gold {
+      display: inline-block;
+      background: linear-gradient(135deg, var(--gold-light) 0%, var(--gold) 50%, var(--gold-dark) 100%);
+      color: #fff;
+      text-decoration: none;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 2.2px;
+      text-transform: uppercase;
+      padding: 14px 26px;
+      box-shadow: 0 5px 15px rgba(154, 119, 50, 0.28);
+    }
+
+    .venue-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+
+    .venue-info {
+      font-size: 13px;
+      color: var(--gold-dark);
+      margin-bottom: 18px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. BUSTA CINEMATOGRAFICA -->
+  <div id="envelope-overlay" onclick="openInvitation()">
+    <div class="envelope-wrapper" id="envelope">
+      <div class="envelope-back"></div>
+
+      <div class="envelope-letter">
+        <div class="letter-small">Annunciamo con gioia<br>il nostro matrimonio</div>
+        <div class="letter-names">P &amp; V</div>
+        <div class="letter-date">31 Maggio 2027</div>
+      </div>
+
+      <div class="envelope-front"></div>
+      <div class="envelope-flap"></div>
+
+      <div class="wax-seal">
+        <svg width="28" height="28" viewBox="0 0 100 100" fill="none">
+          <path d="M50 16C50 16 37 35 37 52C37 63 43 70 50 74C57 70 63 63 63 52C63 35 50 16 50 16Z" stroke="#fffdf7" stroke-width="3"/>
+          <path d="M36 48C26 40 18 32 18 32C18 32 16 52 28 64C35 71 44 74 50 74" stroke="#fffdf7" stroke-width="3"/>
+          <path d="M64 48C74 40 82 32 82 32C82 32 84 52 72 64C65 71 56 74 50 74" stroke="#fffdf7" stroke-width="3"/>
+        </svg>
+      </div>
+    </div>
+    <div class="tap-hint">Tocca per aprire l'invito</div>
+  </div>
+
+  <!-- 2. CONTENUTO INVITO -->
+  <div class="page-container">
+
+    <section class="gold-card reveal-section">
+      <svg class="lotus-top" viewBox="0 0 100 100" fill="none">
